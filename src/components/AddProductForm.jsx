@@ -17,7 +17,12 @@ export default function AddProductForm({ onAdded }) {
       // price из формы — строка, на сервер отправляем числом
       const product = await apiFetch('/products', {
         method: 'POST',
-        body: JSON.stringify({ ...data, price: Number(data.price) }),
+        // stock необязателен: пустое поле на сервер не отправляем (там по умолчанию 0)
+        body: JSON.stringify({
+          ...data,
+          price: Number(data.price),
+          ...(data.stock === '' ? { stock: undefined } : { stock: Number(data.stock) }),
+        }),
       });
 
       onAdded(product); // сообщаем App о новом товаре
@@ -40,6 +45,8 @@ export default function AddProductForm({ onAdded }) {
       <input id="product-price" name="price" type="number" min="0" placeholder="Цена, ₸" required />
       <label className="sr-only" htmlFor="product-unit">Единица измерения</label>
       <input id="product-unit" name="unit" placeholder="Единица (кг, л)" defaultValue="кг" />
+      <label className="sr-only" htmlFor="product-stock">Остаток</label>
+      <input id="product-stock" name="stock" type="number" min="0" placeholder="Остаток (шт.)" />
       {error && <p className="error">{error}</p>}
       {details.length > 0 && (
         <ul className="error">

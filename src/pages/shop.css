@@ -1,0 +1,16 @@
+/* Корзина и заказы (ЛР13) */
+button.cart {
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.shop-page { grid-column: 1 / -1; }
+.shop-page table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+.shop-page th, .shop-page td { padding: 8px; border-bottom: 1px solid #ddd; text-align: left; }
+.shop-page form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+.shop-page form input { flex: 1; min-width: 220px; padding: 8px; }
+.shop-page .notice { padding: 8px 12px; border-radius: 6px; background: #e6f4ea; color: #1e6b3a; }
+.shop-page [role='alert'] { color: #b00020; }
+.in-cart, .stock { font-size: 0.9em; opacity: 0.8; }

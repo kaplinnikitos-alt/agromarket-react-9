@@ -40,6 +40,20 @@ describe('AddProductForm (запросы с токеном)', () => {
     expect(bodyOf(call)).toEqual({ name: 'Сметана', category: 'Молочное', price: 750, unit: 'кг' });
   });
 
+  test('остаток отправляется числом, если поле заполнено', async () => {
+    localStorage.setItem('token', 'test-token');
+    const user = userEvent.setup();
+    const spy = mockApi({ 'POST /products': reply(201, { ...created, stock: 12 }) });
+    render(<AddProductForm onAdded={vi.fn()} />);
+
+    await fillForm(user);
+    await user.type(screen.getByLabelText('Остаток'), '12');
+    await user.click(screen.getByRole('button', { name: 'Добавить' }));
+
+    const [call] = callsTo(spy, 'POST', '/products');
+    expect(bodyOf(call).stock).toBe(12);
+  });
+
   test('после успеха вызывает onAdded с созданным товаром и очищает форму', async () => {
     localStorage.setItem('token', 'test-token');
     const user = userEvent.setup();
