@@ -1,4 +1,5 @@
-function Header({ cartCount = 0 }) {
+// onCartClick — открыть корзину; без него (старые тесты) корзина остаётся простой подписью
+function Header({ cartCount = 0, onCartClick }) {
   return (
     <header className="site-header">
       <a href="#" className="logo">🌾 АгроМаркет</a>
@@ -11,7 +12,11 @@ function Header({ cartCount = 0 }) {
         </ul>
       </nav>
 
-      <div className="cart">🛒 Корзина: {cartCount}</div>
+      {onCartClick ? (
+        <button type="button" className="cart" onClick={onCartClick}>🛒 Корзина: {cartCount}</button>
+      ) : (
+        <div className="cart">🛒 Корзина: {cartCount}</div>
+      )}
     </header>
   );
 }

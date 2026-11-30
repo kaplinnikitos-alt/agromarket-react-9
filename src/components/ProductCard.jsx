@@ -1,4 +1,8 @@
-function ProductCard({ product, onAdd, featured }) {
+// inCart — сколько этого товара уже в корзине; stock — остаток (если сервер его прислал)
+function ProductCard({ product, onAdd, featured, inCart = 0 }) {
+  const soldOut = product.stock === 0;
+  const limitReached = product.stock !== undefined && inCart >= product.stock;
+
   return (
     <article
       className={featured ? 'card card--featured' : 'card'}
@@ -8,7 +12,15 @@ function ProductCard({ product, onAdd, featured }) {
       <img src={product.image} alt={product.name} />
       <h3>{product.name}</h3>
       <p className="price">{product.price} тг</p>
-      <button onClick={() => onAdd(product)}>В корзину</button>
+      {product.stock !== undefined && !soldOut && <p className="stock">В наличии: {product.stock}</p>}
+      {soldOut ? (
+        <button type="button" disabled>Нет в наличии</button>
+      ) : (
+        <>
+          <button onClick={() => onAdd(product)} disabled={limitReached}>В корзину</button>
+          {inCart > 0 && <span className="in-cart"> В корзине: {inCart}</span>}
+        </>
+      )}
     </article>
   );
 }

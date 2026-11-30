@@ -7,11 +7,19 @@ import LoginForm from './components/LoginForm.jsx';
 import AddProductForm from './components/AddProductForm.jsx';
 import { API_URL, apiFetch } from './api.js';
 import { useSlowHint } from './useSlowHint.js';
+import { CartProvider, useCart } from './context/CartContext.jsx';
+import CartPage from './pages/CartPage.jsx';
+import MyOrdersPage from './pages/MyOrdersPage.jsx';
+import IncomingOrdersPage from './pages/IncomingOrdersPage.jsx';
+import './pages/shop.css';
 
-function App() {
+function AppContent() {
+  const cart = useCart();
+  // какой экран открыт: 'catalog' | 'cart' | 'orders' | 'incoming' (роутера в проекте нет)
+  const [view, setView] = useState('catalog');
+  const [createdId, setCreatedId] = useState(null); // номер только что оформленного заказа
   const [products, setProducts] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [cartCount, setCartCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   // категории с количеством товаров (GET /api/categories) и выбранный фильтр
@@ -63,8 +71,18 @@ function App() {
       .catch(() => {});
   }, []);
 
-  function handleAddToCart() {
-    setCartCount(cartCount + 1);
+  // после заказа или отмены остатки изменились: тихо перезагружаем каталог
+  function refreshProducts() {
+    fetch(`${API_URL}/products`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => data && setProducts(data))
+      .catch(() => {});
+  }
+
+  function handleOrdered(order) {
+    setCreatedId(order.id);
+    setView('orders');
+    refreshProducts();
   }
 
   function handleLogin(user, token) {
@@ -77,6 +95,7 @@ function App() {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     setUser(null);
+    setView('catalog');
   }
 
   const filteredProducts = products.filter(
@@ -87,12 +106,16 @@ function App() {
 
   return (
     <>
-      <Header cartCount={cartCount} />
+      <Header cartCount={cart.count} onCartClick={() => setView('cart')} />
 
       <div className="auth-bar">
         {user ? (
           <>
             <span>Вы вошли как <b>{user.name}</b> ({user.role})</span>
+            <button onClick={() => { setCreatedId(null); setView('orders'); }}>Мои заказы</button>
+            {user.role === 'admin' && (
+              <button onClick={() => setView('incoming')}>Заказы на товары</button>
+            )}
             <button onClick={handleLogout}>Выйти</button>
           </>
         ) : (
@@ -100,6 +123,23 @@ function App() {
         )}
       </div>
 
+      {view === 'cart' && (
+        <main className="page">
+          <CartPage onBack={() => setView('catalog')} onOrdered={handleOrdered} />
+        </main>
+      )}
+      {view === 'orders' && (
+        <main className="page">
+          <MyOrdersPage createdId={createdId} onBack={() => setView('catalog')} onChanged={refreshProducts} />
+        </main>
+      )}
+      {view === 'incoming' && (
+        <main className="page">
+          <IncomingOrdersPage onBack={() => setView('catalog')} />
+        </main>
+      )}
+
+      {view === 'catalog' && (
       <main className="page">
         <section id="catalog" className="catalog">
           <div className="catalog-toolbar">
@@ -160,7 +200,8 @@ function App() {
                 <ProductCard
                   key={product.id}
                   product={product}
-                  onAdd={handleAddToCart}
+                  onAdd={cart.add}
+                  inCart={cart.items.find((i) => i.productId === product.id)?.quantity ?? 0}
                   featured={product.id === 1}
                 />
               ))}
@@ -179,9 +220,19 @@ function App() {
 
         <ContactForm />
       </main>
+      )}
 
       <Footer />
     </>
+  );
+}
+
+// Провайдер корзины живёт внутри App: так App можно рендерить в тестах без обёрток
+function App() {
+  return (
+    <CartProvider>
+      <AppContent />
+    </CartProvider>
   );
 }
 

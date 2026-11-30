@@ -7,8 +7,9 @@ export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/ap
 export function formatApiError(data, status) {
   const base = data?.error || `Ошибка ${status}`;
   const details = Array.isArray(data?.details) ? data.details : [];
-  if (details.length === 0) return base;
-  return `${base}: ${details.map((d) => d.message).join('; ')}`;
+  const messages = details.map((d) => d.message).filter(Boolean);
+  if (messages.length === 0) return base;
+  return `${base}: ${messages.join('; ')}`;
 }
 
 // Обёртка над fetch: добавляет токен, разбирает JSON и превращает ошибки API в исключения
@@ -34,6 +35,7 @@ export async function apiFetch(path, options = {}) {
     // 400 (валидация), 401, 403, 429 (слишком много попыток) — показываем текст сервера
     const error = new Error(formatApiError(data, res.status));
     error.status = res.status;
+    error.title = data?.error ?? error.message; // заголовок без перечня причин
     error.details = Array.isArray(data?.details) ? data.details : [];
     throw error;
   }
