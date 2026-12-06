@@ -14,3 +14,28 @@ button.cart {
 .shop-page .notice { padding: 8px 12px; border-radius: 6px; background: #e6f4ea; color: #1e6b3a; }
 .shop-page [role='alert'] { color: #b00020; }
 .in-cart, .stock { font-size: 0.9em; opacity: 0.8; }
+
+/* Избранное (ЛР14) */
+.fav-btn {
+  margin-left: 8px;
+  background: none;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 1.1em;
+  line-height: 1;
+  padding: 4px 8px;
+}
+.fav-btn[aria-pressed='true'] { color: #c62828; }
+.favorites-list { display: grid; gap: 12px; margin: 12px 0; }
+.favorite-item {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 8px 0;
+  border-bottom: 1px solid #ddd;
+}
+.favorite-item > div { flex: 1; min-width: 160px; }
+.favorite-item h3, .favorite-item p { margin: 0; }
+.favorite-item img { object-fit: cover; border-radius: 6px; }
