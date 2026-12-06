@@ -11,17 +11,21 @@ import { CartProvider, useCart } from './context/CartContext.jsx';
 import CartPage from './pages/CartPage.jsx';
 import MyOrdersPage from './pages/MyOrdersPage.jsx';
 import IncomingOrdersPage from './pages/IncomingOrdersPage.jsx';
+import FavoritesPage from './pages/FavoritesPage.jsx';
 import './pages/shop.css';
 
 function AppContent() {
   const cart = useCart();
-  // какой экран открыт: 'catalog' | 'cart' | 'orders' | 'incoming' (роутера в проекте нет)
+  // какой экран открыт: 'catalog' | 'cart' | 'orders' | 'incoming' | 'favorites' (роутера в проекте нет)
   const [view, setView] = useState('catalog');
   const [createdId, setCreatedId] = useState(null); // номер только что оформленного заказа
   const [products, setProducts] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  // id избранных товаров (GET /api/favorites) — по ним закрашиваются сердечки в каталоге
+  const [favoriteIds, setFavoriteIds] = useState(() => new Set());
+  const [favoriteError, setFavoriteError] = useState('');
   // категории с количеством товаров (GET /api/categories) и выбранный фильтр
   const [categories, setCategories] = useState([]);
   const [activeCategory, setActiveCategory] = useState(null);
@@ -40,6 +44,20 @@ function AppContent() {
       .then(setUser)
       .catch(() => {}); // при 401 apiFetch сам выполнит выход
   }, []);
+
+  // Избранное грузим, когда пользователь вошёл (и заново — когда вошёл другой)
+  useEffect(() => {
+    if (!user?.id) return;
+    let active = true;
+    apiFetch('/favorites')
+      .then((list) => {
+        if (active) setFavoriteIds(new Set(list.map((p) => p.id)));
+      })
+      .catch(() => {}); // без избранного каталог работает: сердечки просто не закрашены
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
 
   useEffect(() => {
     async function loadProducts() {
@@ -85,6 +103,27 @@ function AppContent() {
     refreshProducts();
   }
 
+  // сердечко на карточке: добавить товар в избранное или убрать, если он уже там
+  async function toggleFavorite(product) {
+    const wasFavorite = favoriteIds.has(product.id);
+    setFavoriteError('');
+    try {
+      await apiFetch(`/favorites/${product.id}`, { method: wasFavorite ? 'DELETE' : 'POST' });
+    } catch (err) {
+      // 409 «уже в избранном» и 404 «его там нет» — состояние всё равно такое, как хотел пользователь
+      if (err.status !== 409 && err.status !== 404) {
+        setFavoriteError(err.message);
+        return;
+      }
+    }
+    setFavoriteIds((prev) => {
+      const next = new Set(prev);
+      if (wasFavorite) next.delete(product.id);
+      else next.add(product.id);
+      return next;
+    });
+  }
+
   function handleLogin(user, token) {
     localStorage.setItem('token', token);
     localStorage.setItem('user', JSON.stringify(user));
@@ -95,6 +134,7 @@ function AppContent() {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     setUser(null);
+    setFavoriteIds(new Set());
     setView('catalog');
   }
 
@@ -113,6 +153,7 @@ function AppContent() {
           <>
             <span>Вы вошли как <b>{user.name}</b> ({user.role})</span>
             <button onClick={() => { setCreatedId(null); setView('orders'); }}>Мои заказы</button>
+            <button onClick={() => setView('favorites')}>Избранное</button>
             {user.role === 'admin' && (
               <button onClick={() => setView('incoming')}>Заказы на товары</button>
             )}
@@ -131,6 +172,20 @@ function AppContent() {
       {view === 'orders' && (
         <main className="page">
           <MyOrdersPage createdId={createdId} onBack={() => setView('catalog')} onChanged={refreshProducts} />
+        </main>
+      )}
+      {view === 'favorites' && (
+        <main className="page">
+          <FavoritesPage
+            onBack={() => setView('catalog')}
+            onAdd={cart.add}
+            onRemoved={(id) =>
+              setFavoriteIds((prev) => {
+                const next = new Set(prev);
+                next.delete(id);
+                return next;
+              })}
+          />
         </main>
       )}
       {view === 'incoming' && (
@@ -179,6 +234,8 @@ function AppContent() {
             </div>
           )}
 
+          {favoriteError && <p role="alert">{favoriteError}</p>}
+
           {loading && <p className="status">Загрузка...</p>}
           {loading && slowLoading && (
             <p className="status">
@@ -203,6 +260,8 @@ function AppContent() {
                   onAdd={cart.add}
                   inCart={cart.items.find((i) => i.productId === product.id)?.quantity ?? 0}
                   featured={product.id === 1}
+                  isFavorite={favoriteIds.has(product.id)}
+                  onToggleFavorite={user ? toggleFavorite : undefined}
                 />
               ))}
             </div>

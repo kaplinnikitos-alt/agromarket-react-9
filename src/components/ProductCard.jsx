@@ -1,5 +1,6 @@
-// inCart — сколько этого товара уже в корзине; stock — остаток (если сервер его прислал)
-function ProductCard({ product, onAdd, featured, inCart = 0 }) {
+// inCart — сколько этого товара уже в корзине; stock — остаток (если сервер его прислал).
+// onToggleFavorite — если передан (пользователь вошёл), на карточке есть кнопка «в избранное»
+function ProductCard({ product, onAdd, featured, inCart = 0, isFavorite = false, onToggleFavorite }) {
   const soldOut = product.stock === 0;
   const limitReached = product.stock !== undefined && inCart >= product.stock;
 
@@ -20,6 +21,17 @@ function ProductCard({ product, onAdd, featured, inCart = 0 }) {
           <button onClick={() => onAdd(product)} disabled={limitReached}>В корзину</button>
           {inCart > 0 && <span className="in-cart"> В корзине: {inCart}</span>}
         </>
+      )}
+      {onToggleFavorite && (
+        <button
+          type="button"
+          className="fav-btn"
+          aria-pressed={isFavorite}
+          aria-label={`${isFavorite ? 'Убрать из избранного' : 'В избранное'}: ${product.name}`}
+          onClick={() => onToggleFavorite(product)}
+        >
+          {isFavorite ? '♥' : '♡'}
+        </button>
       )}
     </article>
   );
